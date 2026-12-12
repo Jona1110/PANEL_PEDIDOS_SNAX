@@ -23,56 +23,64 @@
         <!-- Área Izquierda: Catálogo y Configuración -->
         <main class="catalog-area">
             
+            <!-- 1. Tipo de Módulo -->
             <section class="menu-section">
-                <h2 class="section-title">1. Elige tu Proteína</h2>
-                <div class="product-grid">
-                    <div class="product-card select-protein" data-type="protein" data-name="SNAX Wings" data-price="80">
-                        <h3>SNAX Wings</h3>
-                        <p>Ch: $80 | Gr: $140</p>
-                    </div>
-                    <div class="product-card select-protein" data-type="protein" data-name="SNAX Boneless" data-price="85">
-                        <h3>SNAX Boneless</h3>
-                        <p>Ch: $85 | Gr: $145</p>
-                    </div>
-                </div>
-            </section>
-
-            <section class="menu-section">
-                <h2 class="section-title">2. Tamaño de la Orden</h2>
+                <h2 class="section-title">1. Tipo de Módulo</h2>
                 <div class="product-grid sizes-grid">
-                    <button class="size-btn selected" data-size="Chica" data-add="0">CHICA</button>
-                    <button class="size-btn" data-size="Grande" data-add="60">GRANDE</button>
+                    <button type="button" class="mode-btn selected" data-mode="individual">
+                        <strong>ORDEN INDIVIDUAL</strong>
+                        <span>Solo proteína</span>
+                    </button>
+                    <button type="button" class="mode-btn" data-mode="box">
+                        <strong>SNAX BOX [COMBO]</strong>
+                        <span>8 Alitas o Boneless + Papas</span>
+                    </button>
                 </div>
             </section>
 
+            <!-- 2. Proteína (Dinámico desde Sheets) -->
             <section class="menu-section">
-                <h2 class="section-title">3. Baño de Salsas (Elige 1 o 2 sabores)</h2>
-                <div class="sauce-grid">
-                    <button class="sauce-btn btn-natural" data-name="Naturales">Naturales</button>
-                    <button class="sauce-btn btn-bbq" data-name="BBQ">BBQ</button>
-                    <button class="sauce-btn btn-lemon" data-name="Lemon">Lemon</button>
-                    <button class="sauce-btn btn-buffalo" data-name="Buffalo">Buffalo</button>
-                    <button class="sauce-btn btn-mango" data-name="Mango Habanero">Mango</button>
-                    <button class="sauce-btn btn-atomic" data-name="Atomic">Atomic</button>
+                <h2 class="section-title">2. Elige tu Proteína</h2>
+                <div class="product-grid" id="pos-protein-grid">
+                    <div class="pos-loading">Cargando proteínas...</div>
                 </div>
-                <button id="add-combo-btn" class="add-combo-btn" disabled>
+            </section>
+
+            <!-- 2.5 Guarnición de Papas para Box (Dinámico desde Sheets) -->
+            <section class="menu-section hidden" id="pos-fries-section">
+                <h2 class="section-title">2.5. Guarnición de Papas (En la misma charola)</h2>
+                <div class="product-grid sizes-grid" id="pos-fries-grid">
+                    <div class="pos-loading">Cargando guarniciones...</div>
+                </div>
+            </section>
+
+            <!-- 3. Tamaño de la Orden (Solo visible en Orden Individual) -->
+            <section class="menu-section" id="pos-size-section">
+                <h2 class="section-title">3. Tamaño de la Orden</h2>
+                <div class="product-grid sizes-grid">
+                    <button type="button" class="size-btn selected" data-size="Chica" data-add="0">CHICA</button>
+                    <button type="button" class="size-btn" id="pos-btn-grande" data-size="Grande" data-add="60">GRANDE (+$60)</button>
+                </div>
+            </section>
+
+            <!-- 4. Baño de Salsas (Dinámico desde Sheets) -->
+            <section class="menu-section">
+                <h2 class="section-title">4. Baño de Salsas (Elige 1 o 2 sabores)</h2>
+                <div class="sauce-grid" id="pos-sauce-grid">
+                    <div class="pos-loading">Cargando salsas...</div>
+                </div>
+                <button type="button" id="add-combo-btn" class="add-combo-btn" disabled>
                     Agregar Combo al Ticket
                 </button>
             </section>
 
             <hr class="divider">
 
+            <!-- Add-Ons Directos (Dinámico desde Sheets) -->
             <section class="menu-section">
                 <h2 class="section-title">Add-Ons Directos</h2>
-                <div class="product-grid direct-grid">
-                    <div class="product-card direct-addon" data-name="Francesa Fries" data-price="55">
-                        <h3>Francesa Fries</h3>
-                        <p class="price-tag">$55.00</p>
-                    </div>
-                    <div class="product-card direct-addon" data-name="Gajo Chips" data-price="65">
-                        <h3>Gajo Chips</h3>
-                        <p class="price-tag">$65.00</p>
-                    </div>
+                <div class="product-grid direct-grid" id="pos-addons-grid">
+                    <div class="pos-loading">Cargando add-ons...</div>
                 </div>
             </section>
 
@@ -101,7 +109,7 @@
                     <span>Total a Cobrar:</span>
                     <span id="cart-total-price" class="total-amount">$0.00</span>
                 </div>
-                <button id="btn-finalize" class="btn-charge" disabled>
+                <button type="button" id="btn-finalize" class="btn-charge" disabled>
                     PROCESAR ORDEN
                 </button>
             </div>
