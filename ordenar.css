@@ -22,6 +22,20 @@ body {
     overflow: hidden;
 }
 
+.hidden {
+    display: none !important;
+}
+
+.pos-loading {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 14px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    border: 1px dashed var(--border-color);
+    border-radius: 8px;
+}
+
 /* --- HEADER --- */
 .pos-header {
     background-color: var(--card-bg);
@@ -89,7 +103,7 @@ body {
 /* Grid adaptativo para productos */
 .product-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 12px;
 }
 
@@ -129,13 +143,13 @@ body {
     color: var(--success-green) !important;
 }
 
-/* --- TAMAÑOS --- */
+/* --- MODO Y TAMAÑOS --- */
 .sizes-grid {
     grid-template-columns: 1fr 1fr;
 }
 
-.size-btn {
-    padding: 15px 10px;
+.mode-btn, .fries-btn, .size-btn {
+    padding: 14px 10px;
     border: 2px solid var(--border-color);
     background: #2a2a2a;
     border-radius: 8px;
@@ -143,25 +157,42 @@ body {
     color: var(--text-dark);
     cursor: pointer;
     transition: 0.2s;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 4px;
 }
 
-.size-btn.selected {
+.mode-btn span {
+    font-size: 0.78rem;
+    font-weight: normal;
+    color: var(--text-muted);
+    line-height: 1.25;
+}
+
+.mode-btn.selected, .fries-btn.selected, .size-btn.selected {
     border-color: var(--primary-orange);
     background: var(--primary-orange);
+    color: #fff;
+}
+
+.mode-btn.selected span {
     color: #fff;
 }
 
 /* --- SALSAS --- */
 .sauce-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
     gap: 10px;
     margin-bottom: 15px;
 }
 
 .sauce-btn {
-    padding: 12px 5px;
+    padding: 12px 6px;
     border: 2px solid var(--border-color);
     border-radius: 8px;
     font-weight: 600;
@@ -177,12 +208,12 @@ body {
     border-color: transparent;
 }
 
-.btn-natural.selected { background-color: #ffffff; color: #000; }
-.btn-bbq.selected { background-color: #8b4513; }
-.btn-lemon.selected { background-color: #84cc16; } 
-.btn-buffalo.selected { background-color: #f97316; }
-.btn-mango.selected { background-color: #eab308; }
-.btn-atomic.selected { background-color: #ef4444; }
+.n4-natural.selected, .btn-natural.selected { background-color: #ffffff; color: #000; }
+.n0-bbq.selected, .btn-bbq.selected { background-color: #8b4513; }
+.n1-lemon.selected, .btn-lemon.selected { background-color: #84cc16; color: #000; } 
+.n2-buffalo.selected, .btn-buffalo.selected { background-color: #f97316; }
+.n3-mango.selected, .btn-mango.selected { background-color: #eab308; color: #000; }
+.nX-atomic.selected, .btn-atomic.selected { background-color: #ef4444; }
 
 .add-combo-btn {
     width: 100%;
@@ -191,7 +222,7 @@ body {
     color: white;
     border: none;
     border-radius: 8px;
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     font-weight: bold;
     cursor: pointer;
     transition: 0.2s;
@@ -258,6 +289,7 @@ body {
     box-sizing: border-box;
     outline: none;
 }
+
 .customer-input-area input:focus {
     border-color: var(--primary-orange);
 }
@@ -273,6 +305,7 @@ body {
     color: #6b7280;
     margin-top: 40px;
 }
+
 .empty-cart-msg i {
     font-size: 2.5rem;
     margin-bottom: 10px;
