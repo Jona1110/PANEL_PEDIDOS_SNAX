@@ -1,120 +1,227 @@
-/* S.N.A.X. TERMINAL POS - Estilo Rosfresh 
-   Integrado con S.N.A.X. ENTERPRISE BACKEND CORE v3.0
+/* S.N.A.X. TERMINAL POS - DYNAMIC SHEETS CMS v4.1
+   Sincronizado con SNAX_DB_Catalogo y S.N.A.X. ENTERPRISE BACKEND CORE
 */
 
+const POS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzKHLXqqbt-z2i1B-7sDF4njCIJyRjN5-fcDJPTYiAe2NE6tW6BOHHuYlccmUcssfGR/exec';
+const POS_CACHE_KEY = 'snax_catalogo_cache_v2';
+
+const POS_FALLBACK_CATALOG = [
+    { id: "PROT-01", categoria: "PROTEINA", nombre: "SNAX Wings", subtitulo: "Ch: $85 (6pz) | Gr: $145 (12pz)", box_desc: "8 alitas + papas", precio_ind: 85, precio_box: 115, extra_grande: 60, css_clase: "", activo: "SI" },
+    { id: "PROT-02", categoria: "PROTEINA", nombre: "SNAX Boneless", subtitulo: "Ch: $90 | Gr: $150", box_desc: "Boneless + papas", precio_ind: 90, precio_box: 120, extra_grande: 60, css_clase: "", activo: "SI" },
+    { id: "GUARN-01", categoria: "GUARNICION", nombre: "Francesas", subtitulo: "PAPAS FRANCESAS (+$0)", precio_ind: 0, precio_box: 0, extra_grande: 0, css_clase: "", activo: "SI" },
+    { id: "GUARN-02", categoria: "GUARNICION", nombre: "Gajo", subtitulo: "PAPAS GAJO (+$10)", precio_ind: 10, precio_box: 10, extra_grande: 0, css_clase: "", activo: "SI" },
+    { id: "SALSA-00", categoria: "SALSA", nombre: "Naturales", subtitulo: "N4: NATURALES", precio_ind: 0, precio_box: 0, extra_grande: 0, css_clase: "n4-natural", activo: "SI" },
+    { id: "SALSA-01", categoria: "SALSA", nombre: "BBQ", subtitulo: "N0: BBQ", precio_ind: 0, precio_box: 0, extra_grande: 0, css_clase: "n0-bbq", activo: "SI" },
+    { id: "SALSA-02", categoria: "SALSA", nombre: "Lemon", subtitulo: "N1: LEMON", precio_ind: 0, precio_box: 0, extra_grande: 0, css_clase: "n1-lemon", activo: "SI" },
+    { id: "SALSA-03", categoria: "SALSA", nombre: "Buffalo", subtitulo: "N2: BUFFALO", precio_ind: 0, precio_box: 0, extra_grande: 0, css_clase: "n2-buffalo", activo: "SI" },
+    { id: "SALSA-04", categoria: "SALSA", nombre: "Mango Habanero", subtitulo: "N3: MANGO", precio_ind: 0, precio_box: 0, extra_grande: 0, css_clase: "n3-mango", activo: "SI" },
+    { id: "SALSA-05", categoria: "SALSA", nombre: "Atomic", subtitulo: "NX: ATOMIC", precio_ind: 0, precio_box: 0, extra_grande: 0, css_clase: "nX-atomic", activo: "SI" },
+    { id: "ADDON-01", categoria: "ADDON", nombre: "Francesa Fries", subtitulo: "Orden individual", precio_ind: 55, precio_box: 0, extra_grande: 0, css_clase: "", activo: "SI" },
+    { id: "ADDON-02", categoria: "ADDON", nombre: "Gajo Chips", subtitulo: "Orden individual", precio_ind: 65, precio_box: 0, extra_grande: 0, css_clase: "", activo: "SI" }
+];
+
 let currentCombo = { 
+    mode: "individual", // "individual" | "box"
     protein: null, 
-    sauces: [], // Modificado para aceptar múltiples salsas
+    fries: "Francesas",
+    friesAdd: 0,
+    sauces: [],
     price: 0, 
     size: "Chica", 
+    sizeAdd: 0,
     basePrice: 0 
 };
 let finalCart = [];
 
-document.addEventListener('DOMContentLoaded', () => {
-    initEvents();
+document.addEventListener('DOMContentLoaded', async () => {
+    initStaticEvents();
+    await loadPosCatalog();
     updateInterface();
     
     const dateElement = document.getElementById('current-date');
-    if(dateElement){
+    if (dateElement) {
         const today = new Date();
         dateElement.textContent = today.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
     }
 });
 
-function initEvents() {
-    // 1. Manejo del selector de Tamaño
-    document.querySelectorAll('.size-btn').forEach(el => {
-        el.addEventListener('click', function() {
-            document.querySelectorAll('.size-btn').forEach(i => i.classList.remove('selected'));
-            this.classList.add('selected');
-            
-            currentCombo.size = this.dataset.size;
-            const extra = parseFloat(this.dataset.add) || 0; 
-            
-            if (currentCombo.basePrice > 0) {
-                currentCombo.price = currentCombo.basePrice + extra;
-            }
-            checkComboStatus();
-        });
-    });
+/**
+ * 1. CARGA DEL CATÁLOGO DESDE GOOGLE SHEETS
+ */
+async function loadPosCatalog() {
+    const cached = localStorage.getItem(POS_CACHE_KEY);
+    if (cached) {
+        try {
+            renderPosCatalog(JSON.parse(cached));
+        } catch (e) {
+            renderPosCatalog(POS_FALLBACK_CATALOG);
+        }
+    } else {
+        renderPosCatalog(POS_FALLBACK_CATALOG);
+    }
 
-    // 2. Manejo de Proteínas
+    try {
+        const res = await fetch(`${POS_SCRIPT_URL}?action=getCatalogo&t=${Date.now()}`, {
+            cache: 'no-store'
+        });
+        const freshData = await res.json();
+        if (Array.isArray(freshData) && freshData.length > 0) {
+            localStorage.setItem(POS_CACHE_KEY, JSON.stringify(freshData));
+            renderPosCatalog(freshData);
+        }
+    } catch (err) {
+        console.warn("Modo offline POS / usando caché local del catálogo:", err);
+    }
+}
+
+/**
+ * 2. RENDERIZADO DINÁMICO DEL CATÁLOGO EN LA INTERFAZ POS
+ */
+function renderPosCatalog(items) {
+    const proteinas = items.filter(i => String(i.categoria).toUpperCase() === 'PROTEINA');
+    const guarniciones = items.filter(i => String(i.categoria).toUpperCase() === 'GUARNICION');
+    const salsas = items.filter(i => String(i.categoria).toUpperCase() === 'SALSA');
+    const addons = items.filter(i => String(i.categoria).toUpperCase() === 'ADDON');
+
+    // A) Proteínas
+    const proteinGrid = document.getElementById('pos-protein-grid');
+    if (proteinGrid) {
+        proteinGrid.innerHTML = proteinas.map(p => {
+            const pInd = parseFloat(p.precio_ind) || 0;
+            const pBox = parseFloat(p.precio_box) || 0;
+            const extraGr = parseFloat(p.extra_grande) || 60;
+            const label = formatPosProteinSubtitle(p, currentCombo.mode);
+            const isSelected = currentCombo.protein === p.nombre ? 'selected' : '';
+
+            return `
+                <div class="product-card select-protein ${isSelected}" 
+                     data-type="protein" 
+                     data-name="${p.nombre}" 
+                     data-price-ind="${pInd}" 
+                     data-price-box="${pBox}"
+                     data-extra-grande="${extraGr}"
+                     data-raw-sub="${p.subtitulo || ''}"
+                     data-box-desc="${p.box_desc || ''}">
+                    <h3>${p.nombre}</h3>
+                    <p class="pos-protein-label">${label}</p>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // B) Guarniciones (Papas en Box)
+    const friesGrid = document.getElementById('pos-fries-grid');
+    if (friesGrid) {
+        friesGrid.innerHTML = guarniciones.map((g, idx) => {
+            const addPrice = parseFloat(g.precio_ind) || 0;
+            const isSelected = (currentCombo.fries === g.nombre || (!currentCombo.fries && idx === 0)) ? 'selected' : '';
+            if (isSelected) {
+                currentCombo.fries = g.nombre;
+                currentCombo.friesAdd = addPrice;
+            }
+            const label = g.subtitulo || `${g.nombre} (+$${addPrice})`;
+            return `<button type="button" class="fries-btn ${isSelected}" data-fries="${g.nombre}" data-add="${addPrice}">${label}</button>`;
+        }).join('');
+    }
+
+    // C) Salsas
+    const sauceGrid = document.getElementById('pos-sauce-grid');
+    if (sauceGrid) {
+        sauceGrid.innerHTML = salsas.map(s => {
+            const isSelected = currentCombo.sauces.includes(s.nombre) ? 'selected' : '';
+            return `<button type="button" class="sauce-btn ${s.css_clase || ''} ${isSelected}" data-name="${s.nombre}">${s.nombre}</button>`;
+        }).join('');
+    }
+
+    // D) Add-Ons Directos
+    const addonsGrid = document.getElementById('pos-addons-grid');
+    if (addonsGrid) {
+        addonsGrid.innerHTML = addons.map(a => {
+            const price = parseFloat(a.precio_ind) || 0;
+            return `
+                <div class="product-card direct-addon" data-name="${a.nombre}" data-price="${price}">
+                    <h3>${a.nombre}</h3>
+                    <p class="price-tag">$${price.toFixed(2)}</p>
+                </div>
+            `;
+        }).join('');
+    }
+
+    bindDynamicPosEvents();
+    recalculatePosPrice();
+}
+
+function formatPosProteinSubtitle(p, mode) {
+    const pInd = parseFloat(p.precio_ind) || 0;
+    const pBox = parseFloat(p.precio_box) || 0;
+    const extraGr = parseFloat(p.extra_grande) || 60;
+    const rawSub = String(p.subtitulo || '');
+
+    if (mode === 'box') {
+        const defaultBoxDesc = String(p.nombre).toLowerCase().includes('wing')
+            ? '8 alitas + papas'
+            : 'Boneless + papas';
+        const desc = p.box_desc || defaultBoxDesc;
+        return `Box: $${pBox} (${desc})`;
+    } else {
+        const parts = rawSub.split('|');
+        const matchCh = parts[0] ? parts[0].match(/\([^)]+\)/) : null;
+        const matchGr = parts[1] ? parts[1].match(/\([^)]+\)/) : null;
+        const extraCh = matchCh ? ` ${matchCh[0]}` : '';
+        const extraGrTxt = matchGr ? ` ${matchGr[0]}` : '';
+
+        return `Ch: $${pInd}${extraCh} | Gr: $${pInd + extraGr}${extraGrTxt}`;
+    }
+}
+
+/**
+ * 3. EVENTOS DE ELEMENTOS DINÁMICOS
+ */
+function bindDynamicPosEvents() {
+    // Selección de Proteínas
     document.querySelectorAll('.select-protein').forEach(el => {
         el.addEventListener('click', function() {
             document.querySelectorAll('.select-protein').forEach(i => i.classList.remove('selected'));
             this.classList.add('selected');
-            
             currentCombo.protein = this.dataset.name;
-            currentCombo.basePrice = parseFloat(this.dataset.price) || 0;
-            
-            const activeSize = document.querySelector('.size-btn.selected');
-            const extra = activeSize ? parseFloat(activeSize.dataset.add) : 0;
-            currentCombo.price = currentCombo.basePrice + extra;
-            
-            checkComboStatus();
+            recalculatePosPrice();
         });
     });
 
-    // 3. Manejo de Salsas (Máximo 2)
+    // Selección de Guarniciones (Box)
+    document.querySelectorAll('.fries-btn').forEach(el => {
+        el.addEventListener('click', function() {
+            document.querySelectorAll('.fries-btn').forEach(i => i.classList.remove('selected'));
+            this.classList.add('selected');
+            currentCombo.fries = this.dataset.fries;
+            currentCombo.friesAdd = parseFloat(this.dataset.add) || 0;
+            recalculatePosPrice();
+        });
+    });
+
+    // Selección de Salsas (Máximo 2)
     document.querySelectorAll('.sauce-btn').forEach(el => {
         el.addEventListener('click', function() {
             const sauceName = this.dataset.name;
             
             if (currentCombo.sauces.includes(sauceName)) {
-                // Si ya está seleccionada, la quitamos
                 currentCombo.sauces = currentCombo.sauces.filter(s => s !== sauceName);
                 this.classList.remove('selected');
             } else {
-                // Si no está seleccionada, la agregamos (max 2)
                 if (currentCombo.sauces.length >= 2) {
-                    // Quitamos la más vieja
                     const removedSauce = currentCombo.sauces.shift();
                     document.querySelectorAll('.sauce-btn').forEach(btn => {
-                        if(btn.dataset.name === removedSauce) btn.classList.remove('selected');
+                        if (btn.dataset.name === removedSauce) btn.classList.remove('selected');
                     });
                 }
                 currentCombo.sauces.push(sauceName);
                 this.classList.add('selected');
             }
-            checkComboStatus();
+            recalculatePosPrice();
         });
     });
 
-    // 4. Botón Agregar Combo al Ticket
-    const addComboBtn = document.getElementById('add-combo-btn');
-    if (addComboBtn) {
-        addComboBtn.addEventListener('click', () => {
-            
-            let salsaText = currentCombo.sauces.length === 2 ? 
-                `Mitad y Mitad: ${currentCombo.sauces[0]} / ${currentCombo.sauces[1]}` : 
-                (currentCombo.sauces[0] === 'Naturales' ? 'Sin Salsa - Naturales' : 'Salsa: ' + currentCombo.sauces[0]);
-                
-            let subtitleText = currentCombo.sauces.length === 2 ?
-                `Mitad: ${currentCombo.sauces[0]} / ${currentCombo.sauces[1]}` :
-                (currentCombo.sauces[0] === 'Naturales' ? 'Sin Salsa - Naturales' : `Baño: ${currentCombo.sauces[0]}`);
-
-            finalCart.push({
-                title: `${currentCombo.protein} (${currentCombo.size})`,
-                subtitle: subtitleText,
-                desc: `${currentCombo.protein} (${currentCombo.size}) [${salsaText}]`,
-                price: currentCombo.price
-            });
-
-            // Resetear configuración visual
-            currentCombo = { protein: null, sauces: [], price: 0, size: "Chica", basePrice: 0 };
-            document.querySelectorAll('.select-protein, .sauce-btn').forEach(i => i.classList.remove('selected'));
-            document.querySelectorAll('.size-btn').forEach(i => i.classList.remove('selected'));
-            
-            const defaultSize = document.querySelector('[data-size="Chica"]');
-            if (defaultSize) defaultSize.classList.add('selected');
-            
-            addComboBtn.disabled = true;
-            updateInterface();
-        });
-    }
-
-    // 5. Extras Directos (Añadidos al clickear la tarjeta)
+    // Extras Directos
     document.querySelectorAll('.direct-addon').forEach(el => {
         el.addEventListener('click', function() {
             const precioExtra = parseFloat(this.dataset.price) || 0;
@@ -127,27 +234,173 @@ function initEvents() {
                 price: precioExtra
             });
             
-            const originalBg = this.style.backgroundColor;
-            this.style.backgroundColor = '#dcfce7'; 
+            this.style.borderColor = 'var(--success-green)';
             setTimeout(() => {
-                this.style.backgroundColor = originalBg || '#fff';
-            }, 300);
+                this.style.borderColor = 'var(--border-color)';
+            }, 250);
 
             updateInterface();
         });
     });
+}
 
-    // 6. Procesar Orden
+/**
+ * 4. EVENTOS ESTÁTICOS
+ */
+function initStaticEvents() {
+    // Selector de Modo (Individual vs SNAX Box)
+    document.querySelectorAll('.mode-btn').forEach(el => {
+        el.addEventListener('click', function() {
+            document.querySelectorAll('.mode-btn').forEach(i => i.classList.remove('selected'));
+            this.classList.add('selected');
+
+            currentCombo.mode = this.dataset.mode;
+            const friesSection = document.getElementById('pos-fries-section');
+            const sizeSection = document.getElementById('pos-size-section');
+
+            if (currentCombo.mode === 'box') {
+                friesSection.classList.remove('hidden');
+                if (sizeSection) sizeSection.classList.add('hidden');
+                // Fijar tamaño estándar único para SNAX Box
+                currentCombo.size = "Estándar";
+                currentCombo.sizeAdd = 0;
+            } else {
+                friesSection.classList.add('hidden');
+                if (sizeSection) sizeSection.classList.remove('hidden');
+                // Restaurar tamaño seleccionado para orden individual
+                const activeSizeBtn = document.querySelector('.size-btn.selected');
+                currentCombo.size = activeSizeBtn ? activeSizeBtn.dataset.size : "Chica";
+
+                const firstFries = document.querySelector('.fries-btn');
+                if (firstFries) {
+                    document.querySelectorAll('.fries-btn').forEach(f => f.classList.remove('selected'));
+                    firstFries.classList.add('selected');
+                    currentCombo.fries = firstFries.dataset.fries;
+                    currentCombo.friesAdd = parseFloat(firstFries.dataset.add) || 0;
+                }
+            }
+
+            document.querySelectorAll('.select-protein').forEach(card => {
+                const labelEl = card.querySelector('.pos-protein-label');
+                if (labelEl) {
+                    labelEl.textContent = formatPosProteinSubtitle({
+                        nombre: card.dataset.name,
+                        subtitulo: card.dataset.rawSub,
+                        box_desc: card.dataset.boxDesc,
+                        precio_ind: card.dataset.priceInd,
+                        precio_box: card.dataset.priceBox,
+                        extra_grande: card.dataset.extraGrande
+                    }, currentCombo.mode);
+                }
+            });
+
+            recalculatePosPrice();
+        });
+    });
+
+    // Selector de Tamaño (Solo aplica en modo Individual)
+    document.querySelectorAll('.size-btn').forEach(el => {
+        el.addEventListener('click', function() {
+            document.querySelectorAll('.size-btn').forEach(i => i.classList.remove('selected'));
+            this.classList.add('selected');
+            currentCombo.size = this.dataset.size;
+            recalculatePosPrice();
+        });
+    });
+
+    // Botón Agregar Combo al Ticket
+    const addComboBtn = document.getElementById('add-combo-btn');
+    if (addComboBtn) {
+        addComboBtn.addEventListener('click', () => {
+            let salsaText = currentCombo.sauces.length === 2 ? 
+                `Mitad y Mitad: ${currentCombo.sauces[0]} / ${currentCombo.sauces[1]}` : 
+                (currentCombo.sauces[0] === 'Naturales' ? 'Sin Salsa - Naturales' : 'Salsa: ' + currentCombo.sauces[0]);
+                
+            let subtitleText = currentCombo.sauces.length === 2 ?
+                `Mitad: ${currentCombo.sauces[0]} / ${currentCombo.sauces[1]}` :
+                (currentCombo.sauces[0] === 'Naturales' ? 'Sin Salsa - Naturales' : `Baño: ${currentCombo.sauces[0]}`);
+
+            const portionDetail = currentCombo.protein === 'SNAX Wings'
+                ? `8 Alitas + Papas ${currentCombo.fries}`
+                : `Boneless + Papas ${currentCombo.fries}`;
+
+            const titleText = currentCombo.mode === 'box'
+                ? `SNAX Box (${portionDetail})`
+                : `${currentCombo.protein} (${currentCombo.size})`;
+
+            const descText = currentCombo.mode === 'box'
+                ? `SNAX Box (${portionDetail}) [${salsaText}]`
+                : `${currentCombo.protein} (${currentCombo.size}) [${salsaText}]`;
+
+            finalCart.push({
+                title: titleText,
+                subtitle: subtitleText,
+                desc: descText,
+                price: currentCombo.price
+            });
+
+            // Resetear configuración visual manteniendo el modo actual
+            currentCombo.protein = null;
+            currentCombo.sauces = [];
+            currentCombo.price = 0;
+            currentCombo.size = currentCombo.mode === 'box' ? "Estándar" : "Chica";
+            currentCombo.sizeAdd = 0;
+            currentCombo.basePrice = 0;
+
+            document.querySelectorAll('.select-protein, .sauce-btn').forEach(i => i.classList.remove('selected'));
+            document.querySelectorAll('.size-btn').forEach(i => i.classList.remove('selected'));
+            
+            const defaultSize = document.querySelector('[data-size="Chica"]');
+            if (defaultSize) defaultSize.classList.add('selected');
+
+            const firstFries = document.querySelector('.fries-btn');
+            if (firstFries) {
+                document.querySelectorAll('.fries-btn').forEach(f => f.classList.remove('selected'));
+                firstFries.classList.add('selected');
+                currentCombo.fries = firstFries.dataset.fries;
+                currentCombo.friesAdd = parseFloat(firstFries.dataset.add) || 0;
+            }
+            
+            recalculatePosPrice();
+            updateInterface();
+        });
+    }
+
+    // Procesar Orden
     const finalizeBtn = document.getElementById('btn-finalize');
     if (finalizeBtn) {
         finalizeBtn.addEventListener('click', sendOrder);
     }
 }
 
-function checkComboStatus() {
+function recalculatePosPrice() {
+    const selectedProtein = document.querySelector('.select-protein.selected');
     const btnAdd = document.getElementById('add-combo-btn');
+    const btnGrande = document.getElementById('pos-btn-grande');
+
+    if (selectedProtein) {
+        const extraGrande = parseFloat(selectedProtein.dataset.extraGrande) || 60;
+        if (btnGrande) btnGrande.textContent = `GRANDE (+$${extraGrande})`;
+
+        currentCombo.basePrice = currentCombo.mode === 'box'
+            ? parseFloat(selectedProtein.dataset.priceBox) || 0
+            : parseFloat(selectedProtein.dataset.priceInd) || 0;
+
+        // El tamaño grande solo aplica si el modo es individual
+        currentCombo.sizeAdd = (currentCombo.mode === 'individual' && currentCombo.size === 'Grande') ? extraGrande : 0;
+        const friesExtra = currentCombo.mode === 'box' ? currentCombo.friesAdd : 0;
+        currentCombo.price = currentCombo.basePrice + currentCombo.sizeAdd + friesExtra;
+    } else {
+        currentCombo.basePrice = 0;
+        currentCombo.price = 0;
+    }
+
     if (btnAdd) {
-        btnAdd.disabled = !(currentCombo.protein && currentCombo.sauces.length > 0);
+        const ready = Boolean(currentCombo.protein && currentCombo.sauces.length > 0);
+        btnAdd.disabled = !ready;
+        btnAdd.textContent = ready
+            ? `Agregar al Ticket ($${currentCombo.price.toFixed(2)})`
+            : `Agregar Combo al Ticket`;
     }
 }
 
@@ -180,7 +433,7 @@ function updateInterface() {
                     </div>
                     <div class="item-actions">
                         <span class="item-price">$${item.price.toFixed(2)}</span>
-                        <button class="btn-remove" onclick="removeItem(${index})" title="Eliminar del ticket">
+                        <button type="button" class="btn-remove" onclick="removeItem(${index})" title="Eliminar del ticket">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </div>
@@ -213,13 +466,11 @@ async function sendOrder() {
         cliente: nombreCliente
     };
 
-    const scriptURL = 'https://script.google.com/macros/s/AKfycbzKHLXqqbt-z2i1B-7sDF4njCIJyRjN5-fcDJPTYiAe2NE6tW6BOHHuYlccmUcssfGR/exec';
-
     try {
-        await fetch(scriptURL, {
+        await fetch(POS_SCRIPT_URL, {
             method: 'POST',
             mode: 'no-cors', 
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'text/plain' },
             body: JSON.stringify(payload)
         });
 
