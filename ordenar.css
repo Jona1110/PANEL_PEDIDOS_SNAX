@@ -170,7 +170,6 @@ body {
     font-size: 0.78rem;
     font-weight: normal;
     color: var(--text-muted);
-    line-height: 1.25;
 }
 
 .mode-btn.selected, .fries-btn.selected, .size-btn.selected {
@@ -213,7 +212,10 @@ body {
 .n1-lemon.selected, .btn-lemon.selected { background-color: #84cc16; color: #000; } 
 .n2-buffalo.selected, .btn-buffalo.selected { background-color: #f97316; }
 .n3-mango.selected, .btn-mango.selected { background-color: #eab308; color: #000; }
-.n3-pina.selected, .btn-pina.selected { background-color: #f59e0b; color: #000; }
+.n3-pina.selected, .btn-pina.selected, .n3-pina-habanero.selected, .btn-pina-habanero.selected, .n4-pina.selected { 
+    background-color: #f59e0b !important; 
+    color: #000 !important; 
+}
 .nX-atomic.selected, .btn-atomic.selected { background-color: #ef4444; }
 
 .add-combo-btn {
@@ -290,7 +292,6 @@ body {
     box-sizing: border-box;
     outline: none;
 }
-
 .customer-input-area input:focus {
     border-color: var(--primary-orange);
 }
@@ -306,7 +307,6 @@ body {
     color: #6b7280;
     margin-top: 40px;
 }
-
 .empty-cart-msg i {
     font-size: 2.5rem;
     margin-bottom: 10px;
