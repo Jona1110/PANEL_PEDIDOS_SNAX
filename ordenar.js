@@ -1,4 +1,4 @@
-/* S.N.A.X. TERMINAL POS - DYNAMIC SHEETS CMS v4.1
+/* S.N.A.X. TERMINAL POS - DYNAMIC SHEETS CMS v4.2
    Sincronizado con SNAX_DB_Catalogo y S.N.A.X. ENTERPRISE BACKEND CORE
 */
 
@@ -15,6 +15,7 @@ const POS_FALLBACK_CATALOG = [
     { id: "SALSA-02", categoria: "SALSA", nombre: "Lemon", subtitulo: "N1: LEMON", precio_ind: 0, precio_box: 0, extra_grande: 0, css_clase: "n1-lemon", activo: "SI" },
     { id: "SALSA-03", categoria: "SALSA", nombre: "Buffalo", subtitulo: "N2: BUFFALO", precio_ind: 0, precio_box: 0, extra_grande: 0, css_clase: "n2-buffalo", activo: "SI" },
     { id: "SALSA-04", categoria: "SALSA", nombre: "Mango Habanero", subtitulo: "N3: MANGO", precio_ind: 0, precio_box: 0, extra_grande: 0, css_clase: "n3-mango", activo: "SI" },
+    { id: "SALSA-06", categoria: "SALSA", nombre: "Piña Habanero", subtitulo: "N3: PIÑA HABANERO", precio_ind: 0, precio_box: 0, extra_grande: 0, css_clase: "n3-pina", activo: "SI" },
     { id: "SALSA-05", categoria: "SALSA", nombre: "Atomic", subtitulo: "NX: ATOMIC", precio_ind: 0, precio_box: 0, extra_grande: 0, css_clase: "nX-atomic", activo: "SI" },
     { id: "ADDON-01", categoria: "ADDON", nombre: "Francesa Fries", subtitulo: "Orden individual", precio_ind: 55, precio_box: 0, extra_grande: 0, css_clase: "", activo: "SI" },
     { id: "ADDON-02", categoria: "ADDON", nombre: "Gajo Chips", subtitulo: "Orden individual", precio_ind: 65, precio_box: 0, extra_grande: 0, css_clase: "", activo: "SI" }
