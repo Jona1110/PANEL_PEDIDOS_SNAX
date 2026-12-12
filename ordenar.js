@@ -1,4 +1,4 @@
-/* S.N.A.X. TERMINAL POS - DYNAMIC SHEETS CMS v4.2
+/* S.N.A.X. TERMINAL POS - DYNAMIC SHEETS CMS v4.3
    Sincronizado con SNAX_DB_Catalogo y S.N.A.X. ENTERPRISE BACKEND CORE
 */
 
@@ -125,12 +125,23 @@ function renderPosCatalog(items) {
         }).join('');
     }
 
-    // C) Salsas
+    // C) Salsas (Asigna color automático si css_clase viene vacío en Sheets)
     const sauceGrid = document.getElementById('pos-sauce-grid');
     if (sauceGrid) {
         sauceGrid.innerHTML = salsas.map(s => {
             const isSelected = currentCombo.sauces.includes(s.nombre) ? 'selected' : '';
-            return `<button type="button" class="sauce-btn ${s.css_clase || ''} ${isSelected}" data-name="${s.nombre}">${s.nombre}</button>`;
+            let sauceClass = String(s.css_clase || '').trim();
+            if (!sauceClass) {
+                const nameLower = String(s.nombre).toLowerCase();
+                if (nameLower.includes('piña')) sauceClass = 'n3-pina';
+                else if (nameLower.includes('mango')) sauceClass = 'n3-mango';
+                else if (nameLower.includes('buffalo')) sauceClass = 'n2-buffalo';
+                else if (nameLower.includes('lemon')) sauceClass = 'n1-lemon';
+                else if (nameLower.includes('bbq')) sauceClass = 'n0-bbq';
+                else if (nameLower.includes('atomic')) sauceClass = 'nX-atomic';
+                else if (nameLower.includes('natural')) sauceClass = 'n4-natural';
+            }
+            return `<button type="button" class="sauce-btn ${sauceClass} ${isSelected}" data-name="${s.nombre}">${s.nombre}</button>`;
         }).join('');
     }
 
@@ -262,13 +273,11 @@ function initStaticEvents() {
             if (currentCombo.mode === 'box') {
                 friesSection.classList.remove('hidden');
                 if (sizeSection) sizeSection.classList.add('hidden');
-                // Fijar tamaño estándar único para SNAX Box
                 currentCombo.size = "Estándar";
                 currentCombo.sizeAdd = 0;
             } else {
                 friesSection.classList.add('hidden');
                 if (sizeSection) sizeSection.classList.remove('hidden');
-                // Restaurar tamaño seleccionado para orden individual
                 const activeSizeBtn = document.querySelector('.size-btn.selected');
                 currentCombo.size = activeSizeBtn ? activeSizeBtn.dataset.size : "Chica";
 
@@ -387,7 +396,6 @@ function recalculatePosPrice() {
             ? parseFloat(selectedProtein.dataset.priceBox) || 0
             : parseFloat(selectedProtein.dataset.priceInd) || 0;
 
-        // El tamaño grande solo aplica si el modo es individual
         currentCombo.sizeAdd = (currentCombo.mode === 'individual' && currentCombo.size === 'Grande') ? extraGrande : 0;
         const friesExtra = currentCombo.mode === 'box' ? currentCombo.friesAdd : 0;
         currentCombo.price = currentCombo.basePrice + currentCombo.sizeAdd + friesExtra;
@@ -456,43 +464,4 @@ async function sendOrder() {
     btnFinalize.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> PROCESANDO...';
 
     const orderID = "SNX-" + Math.floor(Math.random() * 9000 + 1000);
-    let detallesString = finalCart.map(item => `• ${item.desc}`).join("\n");
-    let totalAcumulado = finalCart.reduce((acc, item) => acc + item.price, 0);
-
-    const payload = {
-        action: "NUEVO_PEDIDO",
-        id_orden: orderID, 
-        detalles: detallesString,
-        total: totalAcumulado,
-        cliente: nombreCliente
-    };
-
-    try {
-        await fetch(POS_SCRIPT_URL, {
-            method: 'POST',
-            mode: 'no-cors', 
-            headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify(payload)
-        });
-
-        localStorage.setItem('lastOrder', JSON.stringify({
-            id: orderID,
-            total: totalAcumulado,
-            items: detallesString
-        }));
-
-        let message = `*--- S.N.A.X. ORDER ${orderID} ---*\n\n*Cliente:* ${nombreCliente}\n\n` + detallesString + `\n\n*TOTAL: $${totalAcumulado.toFixed(2)}*`;
-        const waUrl = `https://wa.me/523322961969?text=${encodeURIComponent(message)}`;
-
-        window.open(waUrl, '_blank');
-
-        setTimeout(() => {
-            window.location.href = `confirmacion.html?orderId=${orderID}`;
-        }, 800);
-
-    } catch (error) {
-        console.error("Error en el sistema:", error);
-        btnFinalize.disabled = false;
-        btnFinalize.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> REINTENTAR COBRO';
-    }
-}
+    let detallesString = finalCart
