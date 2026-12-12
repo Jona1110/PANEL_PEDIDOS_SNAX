@@ -213,6 +213,7 @@ body {
 .n1-lemon.selected, .btn-lemon.selected { background-color: #84cc16; color: #000; } 
 .n2-buffalo.selected, .btn-buffalo.selected { background-color: #f97316; }
 .n3-mango.selected, .btn-mango.selected { background-color: #eab308; color: #000; }
+.n3-pina.selected, .btn-pina.selected { background-color: #f59e0b; color: #000; }
 .nX-atomic.selected, .btn-atomic.selected { background-color: #ef4444; }
 
 .add-combo-btn {
